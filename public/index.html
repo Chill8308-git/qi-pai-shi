@@ -201,7 +201,7 @@ const acctErr = e => ({'auth/invalid-credential': T('Wrong email or password', '
   'auth/email-already-in-use': T('This email is already registered: please sign in', '这个邮箱已经注册过了，请直接登录'), 'auth/weak-password': T('The password needs at least 6 characters', '密码至少要 6 位'),
   'auth/invalid-email': T('That email address doesn’t look right', '邮箱格式不对'), 'auth/missing-password': T('Please type the password', '请输入密码'), 'auth/too-many-requests': T('Too many tries: please wait a little', '尝试太多次了，请稍后再试'),
   'auth/network-request-failed': T('No connection: please try again later', '连不上网络，请稍后再试')})[e && e.code] || T('Something went wrong: please try again later', '出了点问题，请稍后再试');
-const zeroEntry = name => { const d = {name, total: 0, lost: 0}; BOARD_GAMES.forEach(g => { ['_cpu', '_online', '_all', '_cpuL', '_onlineL', '_allL'].forEach(s => { d[g + s] = 0; }); }); return d; };   /* wins and losses (…L) per game */
+const zeroEntry = name => ({name, total: 0, lost: 0});   /* a new entry; the per-game counts (<game>_cpu, _online, _all, and …L for losses) appear as results come in */
 const rate = (w, l) => (w + l ? Math.round(100 * w / (w + l)) + '%' : '–');
 async function acctInit(){
   const m = document.querySelector('meta[name="hall-firebase"]'); let cfg = null;
@@ -242,7 +242,7 @@ async function acctFlush(){
   const uid = ACCT.user.uid, mine = load('hall-pending-wins', []).filter(w => w.uid === uid); if (!mine.length) return;
   ACCT.flushing = true; const {db, F} = ACCT.fb, w = mine[0], won = w.won !== false, k = `${w.game}_${w.kind}${won ? '' : 'L'}`, all = `${w.game}_all${won ? '' : 'L'}`, tot = won ? 'total' : 'lost';
   try {
-    await F.updateDoc(F.doc(db, 'hall', uid), {[k]: F.increment(1), [all]: F.increment(1), [tot]: F.increment(1), last: F.serverTimestamp()});
+    await F.updateDoc(F.doc(db, 'hall', uid), {[k]: F.increment(1), [all]: F.increment(1), [tot]: F.increment(1), last: F.serverTimestamp(), lastGame: w.game, lastKind: w.kind, lastSfx: won ? '' : 'L', lastTot: tot});   /* the last four say which counters this result touched, so the security rules can check just those */
     store('hall-pending-wins', load('hall-pending-wins', []).filter(x => !(x.uid === w.uid && x.at === w.at && x.game === w.game && x.kind === w.kind && (x.won !== false) === won)));
     const p = ACCT.profile; p[k] = (p[k] || 0) + 1; p[all] = (p[all] || 0) + 1; p[tot] = (p[tot] || 0) + 1; acctButton();
   } catch (e) { /* the cooldown or no connection: try again later */ }
