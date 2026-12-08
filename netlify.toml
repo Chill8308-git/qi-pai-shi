@@ -1,3 +1,6 @@
 [build]
   publish = "public"
   command = "echo 'No build step: publishing the public folder as it is'"
+  # Deploy only when the website itself changed (the public folder or this file).
+  # A commit that only touches server.js (used by Render) or other files is skipped, so it uses no deploy credits.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- public/ netlify.toml"
