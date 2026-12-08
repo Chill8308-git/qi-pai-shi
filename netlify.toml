@@ -1,0 +1,3 @@
+[build]
+  publish = "public"
+  command = "echo 'No build step: publishing the public folder as it is'"
